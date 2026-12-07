@@ -1,0 +1,45 @@
+# 声明本独立桌面应用 crate 的基础包信息
+[package]
+# 二进制产物名与目录名保持一致
+name = "rust-rune-idea-style-editor-demo"
+# 演示版本号
+version = "0.1.0"
+# 使用 Rust 2021 edition
+edition = "2021"
+
+# 声明 GUI 框架与 tree-sitter 多语言解析依赖
+[dependencies]
+# Rune 主框架：窗口生命周期、元素树、TextEdit 多光标模型与物理键事件
+rune = { git = "https://github.com/anomalyco/rune", rev = "cfa0733db61b45e36cb5143126ffe2135f323e86" }
+# Rune-Kit 主题与桌面组件库：Kit 主题、CodeEditor、Button、Select、TextInput、Keybind、Dialog
+rune-kit = { git = "https://github.com/anomalyco/rune", rev = "cfa0733db61b45e36cb5143126ffe2135f323e86" }
+# Tree-sitter 核心解析器：用于驱动 CST 构建、AST 扩缩选区、大纲与非代码区间识别
+tree-sitter = "0.25.10"
+# TypeScript 语法解析器
+tree-sitter-typescript = "0.23.2"
+# Rust 语法解析器
+tree-sitter-rust = "0.24.2"
+# Python 语法解析器
+tree-sitter-python = "0.25.0"
+# Go 语法解析器
+tree-sitter-go = "0.25.0"
+# Markdown 语法解析器
+tree-sitter-md = "0.5.3"
+# JSON 序列化与反序列化，用于仓库根目录 keymap.json 持久化
+serde_json = "1.0"
+
+# 与 rune 所锁定 dev 提交匹配的 crates.io 补丁表，确保依赖图可解析并编译
+[patch.crates-io]
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "cfa0733db61b45e36cb5143126ffe2135f323e86" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "cfa0733db61b45e36cb5143126ffe2135f323e86" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "cfa0733db61b45e36cb5143126ffe2135f323e86" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "cfa0733db61b45e36cb5143126ffe2135f323e86" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "cfa0733db61b45e36cb5143126ffe2135f323e86" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "cfa0733db61b45e36cb5143126ffe2135f323e86" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "cfa0733db61b45e36cb5143126ffe2135f323e86" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "cfa0733db61b45e36cb5143126ffe2135f323e86" }
+accesskit_unix = { git = "https://github.com/anomalyco/rune", rev = "cfa0733db61b45e36cb5143126ffe2135f323e86" }
+
+# 精简开发态调试符号以加快增量编译
+[profile.dev]
+debug = 0
