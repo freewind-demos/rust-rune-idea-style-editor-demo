@@ -17,7 +17,9 @@ use crate::types::{
 pub const COMMAND_GROUP_ORDER: &[CommandGroup] = &[
     // 第一组：通用控制
     CommandGroup::GeneralControl,
-    // 第二组：光标与词导航
+    // 第二组：剪贴板
+    CommandGroup::Clipboard,
+    // 第三组：光标与词导航
     CommandGroup::CursorAndWordNav,
     // 第三组：行编辑
     CommandGroup::LineEditing,
@@ -92,7 +94,7 @@ pub fn mods_to_modifiers(mods: Mods) -> Vec<KeyModifier> {
     out
 }
 
-// 构建 33 条 IDEA 风格快捷键的单一事实来源声明表
+// 构建 35 条 IDEA 风格快捷键的单一事实来源声明表
 pub fn all_command_specs() -> Vec<CommandSpec> {
     // 返回完整命令规范列表
     vec![
@@ -184,7 +186,29 @@ pub fn all_command_specs() -> Vec<CommandSpec> {
             requires_editor_focus: false,
             required_feature: None,
         },
-        // 9. 行编辑：Cmd+Y 删除当前行
+        // 9. 剪贴板：Cmd+C 复制（无选区时复制整行）
+        CommandSpec {
+            id: CommandId::Copy,
+            group: CommandGroup::Clipboard,
+            title: "复制（无选区复制整行）",
+            plain_title: None,
+            default_binding: kb(PhysicalKeyCode::KeyC, "C", &[KeyModifier::Meta]),
+            supports_shift_selection: false,
+            requires_editor_focus: true,
+            required_feature: None,
+        },
+        // 10. 剪贴板：Cmd+X 剪切（无选区时剪切整行）
+        CommandSpec {
+            id: CommandId::Cut,
+            group: CommandGroup::Clipboard,
+            title: "剪切（无选区剪切整行）",
+            plain_title: None,
+            default_binding: kb(PhysicalKeyCode::KeyX, "X", &[KeyModifier::Meta]),
+            supports_shift_selection: false,
+            requires_editor_focus: true,
+            required_feature: None,
+        },
+        // 11. 行编辑：Cmd+Y 删除当前行
         CommandSpec {
             id: CommandId::DeleteLine,
             group: CommandGroup::LineEditing,
@@ -510,7 +534,7 @@ pub struct KeymapConfig {
 impl KeymapConfig {
     // 生成全量默认的 macOS IDEA 快捷键配置
     pub fn default_config() -> Self {
-        // 创建哈希表容纳全部 33 条默认绑定
+        // 创建哈希表容纳全部 35 条默认绑定
         let mut bindings = HashMap::new();
         // 遍历静态命令表写入默认绑定
         for spec in all_command_specs() {
@@ -851,7 +875,7 @@ pub fn format_selection_modifier(m: Option<KeyModifier>) -> &'static str {
 
 // 将命令枚举映射为稳定的 camelCase JSON 键名
 pub const fn command_id_slug(id: CommandId) -> &'static str {
-    // 严格对应 Behavior Spec 的 33 条命令标识名
+    // 严格对应 Behavior Spec 的 35 条命令标识名
     match id {
         CommandId::CollapseToSingleCursor => "collapseToSingleCursor",
         CommandId::MoveToLineStart => "moveToLineStart",
@@ -861,6 +885,8 @@ pub const fn command_id_slug(id: CommandId) -> &'static str {
         CommandId::MoveWordLeft => "moveWordLeft",
         CommandId::MoveWordRight => "moveWordRight",
         CommandId::GotoLine => "gotoLine",
+        CommandId::Copy => "copy",
+        CommandId::Cut => "cut",
         CommandId::DeleteLine => "deleteLine",
         CommandId::DuplicateLine => "duplicateLine",
         CommandId::SplitLine => "splitLine",
@@ -891,7 +917,7 @@ pub const fn command_id_slug(id: CommandId) -> &'static str {
 
 // 从 JSON 键名还原命令枚举
 pub fn command_id_from_slug(slug: &str) -> Option<CommandId> {
-    // 匹配所有 33 条规范命令名
+    // 匹配所有 35 条规范命令名
     match slug {
         "collapseToSingleCursor" => Some(CommandId::CollapseToSingleCursor),
         "moveToLineStart" => Some(CommandId::MoveToLineStart),
@@ -901,6 +927,8 @@ pub fn command_id_from_slug(slug: &str) -> Option<CommandId> {
         "moveWordLeft" => Some(CommandId::MoveWordLeft),
         "moveWordRight" => Some(CommandId::MoveWordRight),
         "gotoLine" => Some(CommandId::GotoLine),
+        "copy" => Some(CommandId::Copy),
+        "cut" => Some(CommandId::Cut),
         "deleteLine" => Some(CommandId::DeleteLine),
         "duplicateLine" => Some(CommandId::DuplicateLine),
         "splitLine" => Some(CommandId::SplitLine),

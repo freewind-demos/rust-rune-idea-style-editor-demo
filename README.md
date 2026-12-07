@@ -1,6 +1,6 @@
 ## 简介
 
-这是一个使用 Rust、Rune (`rune` / `rune-kit`) 与 `tree-sitter` 从零构建的 JetBrains IDEA 风格桌面代码编辑器 Demo，演示 33 条完整快捷键状态机、多光标与可逆列扩展、AST 作用域扩缩选区、大纲提取、能力驱动快捷键裁剪以及右侧就地单键实时录制面板。
+这是一个使用 Rust、Rune (`rune` / `rune-kit`) 与 `tree-sitter` 从零构建的 JetBrains IDEA 风格桌面代码编辑器 Demo，演示 35 条完整快捷键状态机、多光标与可逆列扩展、AST 作用域扩缩选区、大纲提取、能力驱动快捷键裁剪以及右侧就地单键实时录制面板。
 
 ## 快速开始
 
@@ -50,7 +50,7 @@ cargo build --release
 
 ### 3. 关键代码解读
 
-1. `src/types.rs` 与 `src/keymap.rs`：定义 33 条命令枚举 `CommandId`、语言能力标记 `LanguageFeature`、默认绑定声明表 `all_command_specs`、两阶段匹配器 `match_command`、冲突检测函数 `find_conflicts` 以及仓库内 `keymap.json` 读写持久化逻辑。
+1. `src/types.rs` 与 `src/keymap.rs`：定义 35 条命令枚举 `CommandId`、语言能力标记 `LanguageFeature`、默认绑定声明表 `all_command_specs`、两阶段匹配器 `match_command`、冲突检测函数 `find_conflicts` 以及仓库内 `keymap.json` 读写持久化逻辑。
 2. `src/editor_ops.rs`：实现全部纯函数文档与光标演算，包括 UTF-8 安全边界钳制 `clamp_char_boundary`、选区归一化 `normalize_selections`、列光标记忆 `update_column_carets`、括号跳出与配对 `find_enclosing_open_bracket` / `find_matching_bracket_offset` 以及逐级扩选 `compute_expanded_selection`。
 3. `src/language.rs`：集成 `tree-sitter-typescript`、`tree-sitter-rust`、`tree-sitter-python`、`tree-sitter-go` 与 `tree-sitter-md`，负责 CST 解析、非代码区间收集 `collect_non_code_ranges`、五种语言的大纲提取 `extract_outline_items` 与保护非代码区间的格式化 `format_document`。
 4. `src/state.rs` 与 `src/ui.rs`：维护 `EditorAppState` 与 Tree-sitter 解析缓存，利用 `rune_kit::CodeEditor` 渲染主编辑区并叠加查找/同词/括号高亮 `Span`，同时用 `Select`、`TextInput`、`Keybind` 与 `Dialog` 构建顶部工具栏、查找替换条、跳转行条、大纲弹窗与右侧可实时录制快捷键面板。

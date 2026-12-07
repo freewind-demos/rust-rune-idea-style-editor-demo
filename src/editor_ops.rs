@@ -563,6 +563,67 @@ pub fn delete_lines(text: &str, selections: &[SelectionRange]) -> TextEditResult
     }
 }
 
+// 按 IDEA 惯例提取剪贴板文本：有非空选区时按选区顺序以换行拼接；
+// 全部光标折叠时按行号升序去重复制整行，每行带末尾换行，空文档得到空串
+pub fn extract_clipboard_text(text: &str, selections: &[SelectionRange]) -> String {
+    // 先规范化选区以保证排序与边界一致
+    let norm = normalize_selections(selections, text);
+    let parts: Vec<String> = norm
+        .iter()
+        .filter(|s| !s.is_collapsed())
+        .map(|s| {
+            let r = s.ordered();
+            text[r.start..r.end].to_owned()
+        })
+        .collect();
+    // 存在非空选区时保持原有选区级复制行为
+    if !parts.is_empty() {
+        return parts.join("\n");
+    }
+    // 完全空文档没有可复制的行内容
+    if text.is_empty() {
+        return String::new();
+    }
+    // 无选区时按行号升序去重提取整行，并补末尾换行
+    let bounds = compute_line_bounds(text);
+    let rows: Vec<&str> = unique_selected_lines(text, &norm)
+        .iter()
+        .filter_map(|line| bounds.get(*line).map(|b| &text[b.start..b.end]))
+        .collect();
+    format!("{}\n", rows.join("\n"))
+}
+
+// 剪切与复制共用剪贴板文本：全部折叠时删整行，有选区时只删非空区间
+pub fn cut_to_clipboard(text: &str, selections: &[SelectionRange]) -> (String, TextEditResult) {
+    // 先按复制规则得到剪贴板内容
+    let clipboard = extract_clipboard_text(text, selections);
+    let norm = normalize_selections(selections, text);
+    // 无选区时复用整行删除，保留原列并进入撤销栈
+    if norm.iter().all(|s| s.is_collapsed()) {
+        return (clipboard, delete_lines(text, &norm));
+    }
+    // 有选区时顺序拼接保留片段，折叠光标仅随前面的删除左移
+    let mut out = String::with_capacity(text.len());
+    let mut cursor = 0usize;
+    let mut next = Vec::with_capacity(norm.len());
+    for sel in norm {
+        let r = sel.ordered();
+        let start = r.start.max(cursor);
+        out.push_str(&text[cursor..start]);
+        next.push(SelectionRange::collapsed(out.len()));
+        cursor = cursor.max(r.end);
+    }
+    out.push_str(&text[cursor..]);
+    let final_sels = normalize_selections(&next, &out);
+    (
+        clipboard,
+        TextEditResult {
+            text: out,
+            selections: final_sels,
+        },
+    )
+}
+
 // 复制当前光标所在行到下一行（Cmd+D）
 pub fn duplicate_lines(text: &str, selections: &[SelectionRange]) -> TextEditResult {
     // 拆分为行列表

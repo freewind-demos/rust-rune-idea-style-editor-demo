@@ -32,6 +32,8 @@ pub struct KeyBinding {
 pub enum CommandGroup {
     // 通用控制类（如取消选区/多光标）
     GeneralControl,
+    // 剪贴板复制与剪切类
+    Clipboard,
     // 光标与词级导航类
     CursorAndWordNav,
     // 行编辑与格式化类
@@ -51,6 +53,8 @@ impl CommandGroup {
         match self {
             // 通用控制组标题
             Self::GeneralControl => "通用控制",
+            // 剪贴板组标题
+            Self::Clipboard => "剪贴板",
             // 光标与词导航组标题
             Self::CursorAndWordNav => "光标与词导航",
             // 行编辑组标题
@@ -84,7 +88,7 @@ pub enum LanguageFeature {
     Format,
 }
 
-// 33 条 IDEA 风格编辑器命令的唯一枚举标识
+// 35 条 IDEA 风格编辑器命令的唯一枚举标识
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum CommandId {
     // 取消选区/多光标，或关闭当前激活浮层
@@ -103,6 +107,10 @@ pub enum CommandId {
     MoveWordRight,
     // 打开跳转到指定行输入条
     GotoLine,
+    // 复制：无选区时复制光标所在整行
+    Copy,
+    // 剪切：无选区时剪切光标所在整行
+    Cut,
     // 删除当前光标所在行
     DeleteLine,
     // 复制当前行到下方

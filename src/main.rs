@@ -42,9 +42,9 @@ fn main() {
 mod tests {
     // 引入状态与语言/键位模型用于回归验证
     use super::editor_ops::{
-        delete_lines, duplicate_lines, find_enclosing_open_bracket, find_matching_bracket_offset,
-        join_lines, move_lines, move_to_line_start, split_lines, toggle_line_comments,
-        update_column_carets,
+        cut_to_clipboard, delete_lines, duplicate_lines, extract_clipboard_text,
+        find_enclosing_open_bracket, find_matching_bracket_offset, join_lines, move_lines,
+        move_to_line_start, split_lines, toggle_line_comments, update_column_carets,
     };
     use super::keymap::{all_command_specs, find_conflicts, match_command, KeymapConfig};
     use super::language::{
@@ -370,5 +370,74 @@ mod tests {
             reloaded.bindings.get(&CommandId::DeleteLine).map(|b| b.code),
             Some(PhysicalKeyCode::KeyK)
         );
+    }
+
+    // 无选区复制光标所在整行，内容带末尾换行且文本与光标不变
+    #[test]
+    fn test_copy_line_without_selection() {
+        let text = "alpha\nbeta\ngamma";
+        let sels = vec![SelectionRange::collapsed(8)];
+        assert_eq!(extract_clipboard_text(text, &sels), "beta\n");
+        assert_eq!(text, "alpha\nbeta\ngamma");
+    }
+
+    // 多光标落在同一行只复制一次
+    #[test]
+    fn test_copy_same_line_deduplicated() {
+        let text = "alpha\nbeta";
+        let sels = vec![SelectionRange::collapsed(1), SelectionRange::collapsed(3)];
+        assert_eq!(extract_clipboard_text(text, &sels), "alpha\n");
+    }
+
+    // 跨行多光标按行号升序复制，每行各带末尾换行
+    #[test]
+    fn test_copy_cross_lines_sorted() {
+        let text = "alpha\nbeta\ngamma";
+        let sels = vec![SelectionRange::collapsed(8), SelectionRange::collapsed(1)];
+        assert_eq!(extract_clipboard_text(text, &sels), "alpha\nbeta\n");
+    }
+
+    // 空文档复制得到空串
+    #[test]
+    fn test_copy_empty_document() {
+        assert_eq!(extract_clipboard_text("", &[SelectionRange::collapsed(0)]), "");
+    }
+
+    // 有非空选区时按选区顺序以换行拼接，折叠光标不参与
+    #[test]
+    fn test_copy_non_empty_selections() {
+        let text = "alpha\nbeta";
+        let sels = vec![
+            SelectionRange { anchor: 0, active: 5 },
+            SelectionRange { anchor: 6, active: 10 },
+        ];
+        assert_eq!(extract_clipboard_text(text, &sels), "alpha\nbeta");
+    }
+
+    // 无选区剪切：剪贴板为整行，文本删除该行且尽量保持列
+    #[test]
+    fn test_cut_line_without_selection() {
+        let text = "alpha\nbeta\ngamma";
+        let sels = vec![SelectionRange::collapsed(8)];
+        let (clip, res) = cut_to_clipboard(text, &sels);
+        assert_eq!(clip, "beta\n");
+        assert_eq!(res.text, "alpha\ngamma");
+        assert_eq!(res.selections[0].active, 8);
+    }
+
+    // 有选区剪切只删非空区间，折叠光标不额外退格
+    #[test]
+    fn test_cut_selection_keeps_collapsed_caret() {
+        let text = "abcdef";
+        let sels = vec![
+            SelectionRange { anchor: 0, active: 2 },
+            SelectionRange::collapsed(4),
+        ];
+        let (clip, res) = cut_to_clipboard(text, &sels);
+        assert_eq!(clip, "ab");
+        assert_eq!(res.text, "cdef");
+        assert_eq!(res.selections.len(), 2);
+        assert_eq!(res.selections[0].active, 0);
+        assert_eq!(res.selections[1].active, 2);
     }
 }

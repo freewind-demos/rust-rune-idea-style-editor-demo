@@ -8,7 +8,8 @@ use tree_sitter::Tree;
 // 引入纯编辑演算函数集合
 use crate::editor_ops::{
     clamp_char_boundary, compute_expanded_selection, compute_line_bounds,
-    current_occurrence_ranges, delete_lines, duplicate_lines, find_enclosing_open_bracket,
+    current_occurrence_ranges, cut_to_clipboard, delete_lines, duplicate_lines,
+    extract_clipboard_text, find_enclosing_open_bracket,
     find_matching_bracket_offset, find_matching_bracket_pair, goto_line_col, insert_line_above,
     insert_line_below, join_lines, line_and_column, move_lines, move_to_file_end,
     move_to_file_start, move_to_line_end, move_to_line_start, move_word_left, move_word_right,
@@ -687,6 +688,22 @@ impl EditorAppState {
                 } else {
                     title.to_owned()
                 };
+            }
+            CommandId::Copy => {
+                // 复制只写系统剪贴板，不改变文本与光标
+                let clipboard = extract_clipboard_text(&self.edit.text, &norm);
+                if let Some(tx) = tx.as_deref_mut() {
+                    tx.copy(clipboard);
+                }
+                self.last_action = title.to_owned();
+            }
+            CommandId::Cut => {
+                // 先写系统剪贴板，再把文本变更压入原有撤销栈
+                let (clipboard, res) = cut_to_clipboard(&self.edit.text, &norm);
+                if let Some(tx) = tx.as_deref_mut() {
+                    tx.copy(clipboard);
+                }
+                self.commit_text_edit(res, &title);
             }
             CommandId::DeleteLine => {
                 let res = delete_lines(&self.edit.text, &norm);
